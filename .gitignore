@@ -1,1 +1,6 @@
 .netlify/
+__pycache__/
+*.py[cod]
+.edge-profile/
+server.log
+server.err

@@ -1,324 +1,531 @@
-const wasteItems = [
+const METRIC_META = {
+  pm25: { label: "PM2.5", color: "#355c52" },
+  pm10: { label: "PM10", color: "#7c8d62" },
+  no2: { label: "NO2", color: "#a66839" },
+  so2: { label: "SO2", color: "#8b6f8d" },
+  o3: { label: "O3", color: "#b8913d" },
+  co: { label: "CO", color: "#985051" }
+};
+
+const CATEGORY_BANDS = [
   {
-    name: "Fruit peels",
-    category: "Wet",
-    method: "Place fruit peels in the wet waste bin or home compost unit. Keep them separate from plastic bags and wrappers.",
-    tip: "Use peels for compost where possible, and buy only the amount of fruit you can finish while fresh."
+    max: 50,
+    label: "Good",
+    className: "aqi-good",
+    signal: "Comfortable",
+    impactTitle: "Air quality is generally healthy for most people.",
+    impactBody: "Outdoor routines can continue normally. Sensitive groups usually face low irritation risk at this level.",
+    actions: [
+      "Keep regular outdoor activity if the weather feels comfortable.",
+      "Use this as a baseline day to compare against worse air episodes.",
+      "Ventilate indoor spaces during cleaner parts of the day."
+    ]
   },
   {
-    name: "Vegetable scraps",
-    category: "Wet",
-    method: "Collect vegetable scraps in a covered wet waste container and send them for composting or municipal wet waste pickup.",
-    tip: "Plan meals before shopping so stems, skins, and leftovers stay minimal."
+    max: 100,
+    label: "Moderate",
+    className: "aqi-moderate",
+    signal: "Watchful",
+    impactTitle: "Air is acceptable, but some people may notice mild irritation.",
+    impactBody: "Children, older adults, and people with asthma may feel the change sooner, especially during longer outdoor exposure.",
+    actions: [
+      "Reduce prolonged outdoor exertion if coughing or eye irritation starts.",
+      "Keep inhalers and routine medication accessible for sensitive groups.",
+      "Choose lower-traffic routes for walking or cycling."
+    ]
   },
   {
-    name: "Cooked food leftovers",
-    category: "Wet",
-    method: "Dispose of spoiled or unavoidable cooked leftovers in the wet waste bin after draining excess liquid.",
-    tip: "Store leftovers in clear containers and eat them within a safe time to prevent food waste."
+    max: 150,
+    label: "Unhealthy for Sensitive Groups",
+    className: "aqi-sensitive",
+    signal: "Caution",
+    impactTitle: "Sensitive groups should begin limiting outdoor strain.",
+    impactBody: "People with respiratory or heart conditions may notice symptoms sooner, while the general public may still feel mostly fine.",
+    actions: [
+      "Shorten outdoor exercise windows for children and sensitive groups.",
+      "Keep windows closed during traffic peaks if indoor air already feels dusty.",
+      "Watch for wheezing, chest tightness, headaches, or unusual fatigue."
+    ]
   },
   {
-    name: "Tea leaves",
-    category: "Wet",
-    method: "Empty used tea leaves into wet waste or compost. Remove staples, strings, or plastic-coated tea bags first.",
-    tip: "Choose loose tea or plastic-free tea bags to make composting cleaner."
+    max: 200,
+    label: "Unhealthy",
+    className: "aqi-unhealthy",
+    signal: "Protective",
+    impactTitle: "A larger share of the population can feel the effects now.",
+    impactBody: "Long exposure becomes harder on lungs and the cardiovascular system. Sensitive groups should actively reduce time outside.",
+    actions: [
+      "Delay outdoor workouts and avoid high-traffic roads when possible.",
+      "Limit long periods outside for children, older adults, and people with asthma.",
+      "Use a well-fitted mask in heavy traffic or visibly hazy conditions."
+    ]
   },
   {
-    name: "Coffee grounds",
-    category: "Wet",
-    method: "Add used coffee grounds to compost or the wet waste bin. Avoid mixing them with disposable cups or stirrers.",
-    tip: "Reuse grounds in compost as a nitrogen-rich addition instead of sending them to landfill."
+    max: 300,
+    label: "Very Unhealthy",
+    className: "aqi-very-unhealthy",
+    signal: "High Alert",
+    impactTitle: "Health effects become more likely for almost everyone.",
+    impactBody: "Even healthy adults may feel throat irritation, tiredness, or breathing discomfort during outdoor exposure at this level.",
+    actions: [
+      "Move workouts indoors and keep outings brief.",
+      "Keep indoor air as clean as possible by limiting open windows near traffic corridors.",
+      "Check on family members with chronic lung or heart conditions."
+    ]
   },
   {
-    name: "Egg shells",
-    category: "Wet",
-    method: "Crush egg shells lightly and place them in compost or wet waste after removing any packaging.",
-    tip: "Add crushed shells to compost in small amounts to improve mineral content."
-  },
-  {
-    name: "Garden leaves",
-    category: "Wet",
-    method: "Collect dry and fresh garden leaves for composting, leaf mould, or designated organic waste pickup.",
-    tip: "Compost garden waste locally instead of burning it or mixing it with dry recyclables."
-  },
-  {
-    name: "Flowers",
-    category: "Wet",
-    method: "Place natural flowers and garlands in wet waste or compost after removing thread, foil, plastic, or foam.",
-    tip: "Choose natural decorations without glitter, synthetic ribbons, or plastic foam bases."
-  },
-  {
-    name: "Paper",
-    category: "Dry",
-    method: "Keep paper clean and dry, then place it in the dry waste or paper recycling stream.",
-    tip: "Print only when necessary and use both sides of paper before recycling."
-  },
-  {
-    name: "Cardboard box",
-    category: "Dry",
-    method: "Flatten cardboard boxes and place them in dry waste. Remove food residue, tape where practical, and plastic inserts.",
-    tip: "Reuse sturdy boxes for storage, shipping, or organizing before recycling them."
-  },
-  {
-    name: "Newspaper",
-    category: "Dry",
-    method: "Bundle newspapers clean and dry for recycling or place them in the dry waste bin.",
-    tip: "Switch to digital bills and updates where paper copies are not needed."
-  },
-  {
-    name: "Plastic bottle",
-    category: "Dry",
-    method: "Empty, rinse, and dry plastic bottles before placing them in dry recyclable waste. Keep caps attached if accepted locally.",
-    tip: "Carry a refillable bottle to reduce disposable plastic bottle use."
-  },
-  {
-    name: "Milk packet",
-    category: "Dry",
-    method: "Rinse milk packets, let them dry, and place them with dry waste for recycling.",
-    tip: "Cut packets neatly and rinse with minimal water to prevent odor and contamination."
-  },
-  {
-    name: "Metal can",
-    category: "Dry",
-    method: "Empty and rinse metal cans, then place them in dry recyclable waste. Press sharp lids inward where safe.",
-    tip: "Choose refill or return systems when available to reduce single-use cans."
-  },
-  {
-    name: "Glass bottle",
-    category: "Dry",
-    method: "Rinse glass bottles and place them carefully in dry waste or a dedicated glass recycling collection.",
-    tip: "Reuse glass jars for pantry storage or bulk purchases before recycling."
-  },
-  {
-    name: "Aluminum foil",
-    category: "Dry",
-    method: "Clean foil can go into dry waste for recycling. Heavily food-soiled foil should be handled as wet waste if it cannot be cleaned.",
-    tip: "Use reusable containers or washable covers instead of foil for everyday storage."
-  },
-  {
-    name: "Tetra pack",
-    category: "Dry",
-    method: "Rinse, flatten, and place cartons in dry waste where multilayer packaging recycling is accepted.",
-    tip: "Pick products with simpler recyclable packaging when you have a choice."
-  },
-  {
-    name: "Cloth fabric",
-    category: "Dry",
-    method: "Keep clean fabric separate for donation, reuse, textile recycling, or dry waste collection.",
-    tip: "Repair, donate, or repurpose clothing before discarding it."
-  },
-  {
-    name: "Old shoes",
-    category: "Dry",
-    method: "Donate wearable shoes. If unusable, keep them dry and dispose of them through dry waste or textile collection.",
-    tip: "Maintain shoes and repair soles early to extend their life."
-  },
-  {
-    name: "Plastic wrapper",
-    category: "Dry",
-    method: "Collect clean, dry wrappers with dry waste. Avoid mixing them with wet waste because contamination makes recycling difficult.",
-    tip: "Choose larger packs or unpackaged alternatives to reduce wrapper waste."
-  },
-  {
-    name: "Broken ceramic cup",
-    category: "Dry",
-    method: "Wrap sharp ceramic pieces safely in paper and place them in dry waste. Do not mix ceramics with glass recycling.",
-    tip: "Use durable cups carefully and repurpose chipped ones as planters when safe."
-  },
-  {
-    name: "Batteries",
-    category: "Hazardous",
-    method: "Store used batteries in a dry container and drop them at an authorized e-waste or battery collection point.",
-    tip: "Use rechargeable batteries for suitable devices to reduce hazardous waste."
-  },
-  {
-    name: "LED bulb",
-    category: "Hazardous",
-    method: "Do not throw bulbs in regular bins. Place them in protective packaging and take them to an e-waste collection center.",
-    tip: "Buy long-life bulbs from reliable brands and handle them gently to prevent breakage."
-  },
-  {
-    name: "Tube light",
-    category: "Hazardous",
-    method: "Keep tube lights intact, wrap them safely, and hand them over to authorized hazardous or e-waste handlers.",
-    tip: "Switch to durable, energy-efficient lighting and dispose of old tubes responsibly."
-  },
-  {
-    name: "Expired medicine",
-    category: "Hazardous",
-    method: "Return expired medicines to a pharmacy take-back program or local hazardous waste collection. Do not flush them.",
-    tip: "Buy medicines in needed quantities and check dates before restocking."
-  },
-  {
-    name: "Paint can",
-    category: "Hazardous",
-    method: "Take leftover paint and paint cans to a hazardous waste facility. Empty, fully dried cans may be accepted separately.",
-    tip: "Estimate paint needs carefully and store leftovers sealed for touch-ups."
-  },
-  {
-    name: "Pesticide bottle",
-    category: "Hazardous",
-    method: "Keep pesticide containers sealed and send them to hazardous waste collection. Never reuse them for household storage.",
-    tip: "Use non-toxic pest control methods first and buy only the smallest required quantity."
-  },
-  {
-    name: "Sanitary waste",
-    category: "Hazardous",
-    method: "Wrap sanitary pads, tampons, and diapers securely and mark them as sanitary waste according to local collection rules.",
-    tip: "Where suitable, consider reusable menstrual products to reduce recurring sanitary waste."
-  },
-  {
-    name: "E-waste charger",
-    category: "Hazardous",
-    method: "Place broken chargers, cables, and adapters in an e-waste collection stream, not in regular dry waste.",
-    tip: "Repair or share working accessories before buying replacements."
-  },
-  {
-    name: "Nail polish bottle",
-    category: "Hazardous",
-    method: "Dispose of nail polish and remover containers through hazardous waste collection because residues can be flammable.",
-    tip: "Finish products fully and avoid buying duplicate shades that expire unused."
+    max: Infinity,
+    label: "Hazardous",
+    className: "aqi-hazardous",
+    signal: "Emergency",
+    impactTitle: "This level signals a serious public-health concern.",
+    impactBody: "Exposure can affect the broader population, not only vulnerable groups. Staying indoors becomes the safer choice where possible.",
+    actions: [
+      "Avoid outdoor activity unless absolutely necessary.",
+      "Use the strongest available protection if travel is unavoidable.",
+      "Follow local public-health advisories and school or work guidance closely."
+    ]
   }
 ];
 
-const categoryStyles = {
-  Wet: { color: "var(--wet)", soft: "var(--wet-soft)" },
-  Dry: { color: "var(--dry)", soft: "var(--dry-soft)" },
-  Hazardous: { color: "var(--hazardous)", soft: "var(--hazardous-soft)" }
+const state = {
+  rows: [],
+  city: "",
+  metric: "pm25"
 };
 
-const searchInput = document.querySelector("#search-input");
-const resultsGrid = document.querySelector("#results-grid");
-const emptyState = document.querySelector("#empty-state");
-const resultCount = document.querySelector("#result-count");
-const detailContent = document.querySelector("#detail-content");
-const resetButton = document.querySelector("#reset-button");
-const filterButtons = document.querySelectorAll(".filter-button");
+const ui = {
+  citySelect: document.querySelector("#city-select"),
+  metricSelect: document.querySelector("#metric-select"),
+  dateRange: document.querySelector("#date-range"),
+  currentAqi: document.querySelector("#current-aqi"),
+  currentCategory: document.querySelector("#current-category"),
+  aqiShift: document.querySelector("#aqi-shift"),
+  shiftDetail: document.querySelector("#shift-detail"),
+  dominantPollutant: document.querySelector("#dominant-pollutant"),
+  dominantDetail: document.querySelector("#dominant-detail"),
+  healthSignal: document.querySelector("#health-signal"),
+  healthDetail: document.querySelector("#health-detail"),
+  impactPill: document.querySelector("#impact-pill"),
+  impactHeading: document.querySelector("#impact-heading"),
+  impactBody: document.querySelector("#impact-body"),
+  impactActions: document.querySelector("#impact-actions"),
+  cityGrid: document.querySelector("#city-grid")
+};
 
-let activeFilter = "All";
-let selectedItemName = "";
+const charts = {
+  trend: null,
+  pollutant: null,
+  category: null
+};
 
-function getFilteredItems() {
-  const query = searchInput.value.trim().toLowerCase();
+function parseCSV(csvText) {
+  const [headerLine, ...lines] = csvText.trim().split(/\r?\n/);
+  const headers = headerLine.split(",");
 
-  return wasteItems.filter((item) => {
-    const matchesFilter = activeFilter === "All" || item.category === activeFilter;
-    const searchableText = `${item.name} ${item.category} ${item.method} ${item.tip}`.toLowerCase();
-    return matchesFilter && searchableText.includes(query);
+  return lines
+    .filter(Boolean)
+    .map((line) => {
+      const values = line.split(",");
+      const row = Object.fromEntries(headers.map((header, index) => [header, values[index]]));
+
+      return {
+        ...row,
+        aqi: Number(row.aqi),
+        pm25: Number(row.pm25),
+        pm10: Number(row.pm10),
+        no2: Number(row.no2),
+        so2: Number(row.so2),
+        o3: Number(row.o3),
+        co: Number(row.co)
+      };
+    });
+}
+
+function getCategory(aqi) {
+  return CATEGORY_BANDS.find((band) => aqi <= band.max);
+}
+
+function formatDate(dateString) {
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short"
+  }).format(new Date(`${dateString}T00:00:00`));
+}
+
+function formatRange(rows) {
+  const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date));
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  return `${formatDate(first.date)} - ${formatDate(last.date)}`;
+}
+
+function getCities(rows) {
+  return [...new Set(rows.map((row) => row.city))].sort((a, b) => a.localeCompare(b));
+}
+
+function getRowsForCity(city) {
+  return state.rows
+    .filter((row) => row.city === city)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function getLatestRowsByCity() {
+  const rowsByCity = new Map();
+
+  state.rows.forEach((row) => {
+    const existing = rowsByCity.get(row.city);
+    if (!existing || row.date > existing.date) {
+      rowsByCity.set(row.city, row);
+    }
+  });
+
+  return [...rowsByCity.values()].sort((a, b) => b.aqi - a.aqi);
+}
+
+function getDominantMetric(row) {
+  return Object.entries(METRIC_META)
+    .map(([key, meta]) => ({ key, label: meta.label, value: row[key] }))
+    .sort((a, b) => b.value - a.value)[0];
+}
+
+function animateNumber(element, value, { prefix = "", suffix = "", decimals = 0 } = {}) {
+  const start = Number(element.dataset.value || 0);
+  const end = Number(value);
+  const startTime = performance.now();
+  const duration = 700;
+
+  function frame(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = start + (end - start) * eased;
+
+    element.textContent = `${prefix}${current.toFixed(decimals)}${suffix}`;
+
+    if (progress < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      element.dataset.value = String(end);
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function renderSummary(cityRows) {
+  const latest = cityRows[cityRows.length - 1];
+  const previous = cityRows[cityRows.length - 2] || latest;
+  const category = getCategory(latest.aqi);
+  const change = latest.aqi - previous.aqi;
+  const changeWord = change > 0 ? "rising" : change < 0 ? "easing" : "steady";
+  const dominant = getDominantMetric(latest);
+
+  animateNumber(ui.currentAqi, latest.aqi);
+  ui.currentCategory.textContent = `${category.label} air quality in ${state.city}`;
+
+  animateNumber(ui.aqiShift, Math.abs(change), { prefix: change > 0 ? "+" : change < 0 ? "-" : "", decimals: 0 });
+  ui.shiftDetail.textContent = `${changeWord} compared with the previous day`;
+
+  ui.dominantPollutant.textContent = dominant.label;
+  ui.dominantDetail.textContent = `${dominant.value}${dominant.key === "co" ? " mg/m3" : " ug/m3"} on the latest day`;
+
+  ui.healthSignal.textContent = category.signal;
+  ui.healthDetail.textContent = `${category.label} conditions suggest a ${category.signal.toLowerCase()} response`;
+}
+
+function renderHealthImpact(cityRows) {
+  const latest = cityRows[cityRows.length - 1];
+  const category = getCategory(latest.aqi);
+
+  ui.impactPill.textContent = `${state.city} • ${category.label}`;
+  ui.impactPill.className = `impact-pill ${category.className}`;
+  ui.impactHeading.textContent = category.impactTitle;
+  ui.impactBody.textContent = category.impactBody;
+  ui.impactActions.innerHTML = "";
+
+  category.actions.forEach((action) => {
+    const li = document.createElement("li");
+    li.textContent = action;
+    ui.impactActions.appendChild(li);
   });
 }
 
-function getCategoryStyle(category) {
-  return categoryStyles[category] || categoryStyles.Dry;
-}
+function renderCityGrid() {
+  const latestRows = getLatestRowsByCity();
+  ui.cityGrid.innerHTML = "";
 
-function renderResults() {
-  const filteredItems = getFilteredItems();
-  resultsGrid.innerHTML = "";
-
-  filteredItems.forEach((item) => {
-    const style = getCategoryStyle(item.category);
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "item-card";
-    card.dataset.category = item.category;
-    card.setAttribute("aria-label", `View details for ${item.name}`);
-    card.style.setProperty("--category-color", style.color);
-    card.style.setProperty("--category-soft", style.soft);
-
-    if (item.name === selectedItemName) {
-      card.classList.add("selected");
-    }
+  latestRows.forEach((row) => {
+    const category = getCategory(row.aqi);
+    const dominant = getDominantMetric(row);
+    const card = document.createElement("article");
+    card.className = "city-card";
 
     card.innerHTML = `
-      <div>
-        <h4>${item.name}</h4>
-        <p>${item.method}</p>
+      <div class="city-card-top">
+        <div>
+          <h4>${row.city}</h4>
+          <p>${category.label} air</p>
+        </div>
+        <span class="aqi-chip ${category.className}">${row.aqi}</span>
       </div>
-      <div class="card-meta">
-        <span class="badge">${item.category}</span>
-        <span class="view-label">View</span>
-      </div>
+      <p>Strongest pollutant: <strong>${dominant.label}</strong></p>
+      <p>Latest reading date: ${formatDate(row.date)}</p>
     `;
 
-    card.addEventListener("click", () => selectItem(item));
-    resultsGrid.appendChild(card);
+    card.addEventListener("click", () => {
+      state.city = row.city;
+      ui.citySelect.value = row.city;
+      renderDashboard();
+      document.querySelector("#dashboard").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    ui.cityGrid.appendChild(card);
+  });
+}
+
+function renderTrendChart(cityRows) {
+  const metricKey = state.metric;
+  const metricMeta = METRIC_META[metricKey];
+  const labels = cityRows.map((row) => formatDate(row.date));
+  const aqiValues = cityRows.map((row) => row.aqi);
+  const metricValues = cityRows.map((row) => row[metricKey]);
+
+  if (!charts.trend) {
+    const trendContext = document.querySelector("#trend-chart");
+    charts.trend = new Chart(trendContext, {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: "AQI",
+            data: aqiValues,
+            borderColor: "#2a4e45",
+            backgroundColor: "rgba(42, 78, 69, 0.14)",
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            yAxisID: "y"
+          },
+          {
+            label: metricMeta.label,
+            data: metricValues,
+            borderColor: metricMeta.color,
+            backgroundColor: "rgba(166, 104, 57, 0.08)",
+            tension: 0.35,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            yAxisID: "y1"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            labels: {
+              usePointStyle: true,
+              boxWidth: 10
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: {
+              display: false
+            }
+          },
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: "AQI"
+            }
+          },
+          y1: {
+            beginAtZero: true,
+            position: "right",
+            grid: {
+              drawOnChartArea: false
+            },
+            title: {
+              display: true,
+              text: metricMeta.label
+            }
+          }
+        }
+      }
+    });
+    return;
+  }
+
+  charts.trend.data.labels = labels;
+  charts.trend.data.datasets[0].data = aqiValues;
+  charts.trend.data.datasets[1].data = metricValues;
+  charts.trend.data.datasets[1].label = metricMeta.label;
+  charts.trend.data.datasets[1].borderColor = metricMeta.color;
+  charts.trend.options.scales.y1.title.text = metricMeta.label;
+  charts.trend.update();
+}
+
+function renderPollutantChart(cityRows) {
+  const latest = cityRows[cityRows.length - 1];
+  const labels = Object.values(METRIC_META).map((meta) => meta.label);
+  const values = Object.keys(METRIC_META).map((key) => latest[key]);
+  const colors = Object.values(METRIC_META).map((meta) => meta.color);
+
+  if (!charts.pollutant) {
+    const pollutantContext = document.querySelector("#pollutant-chart");
+    charts.pollutant = new Chart(pollutantContext, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: "Latest reading",
+            data: values,
+            backgroundColor: colors,
+            borderRadius: 10
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: false
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true
+          }
+        }
+      }
+    });
+    return;
+  }
+
+  charts.pollutant.data.datasets[0].data = values;
+  charts.pollutant.update();
+}
+
+function renderCategoryChart(cityRows) {
+  const counts = CATEGORY_BANDS.map((band) => ({
+    label: band.label,
+    count: cityRows.filter((row) => getCategory(row.aqi).label === band.label).length,
+    color: getComputedStyle(document.documentElement).getPropertyValue(`--${band.className.replace("aqi-", "")}`).trim()
+  })).filter((item) => item.count > 0);
+
+  if (!charts.category) {
+    const categoryContext = document.querySelector("#category-chart");
+    charts.category = new Chart(categoryContext, {
+      type: "doughnut",
+      data: {
+        labels: counts.map((item) => item.label),
+        datasets: [
+          {
+            data: counts.map((item) => item.count),
+            backgroundColor: counts.map((item) => item.color),
+            borderWidth: 0
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom"
+          }
+        },
+        cutout: "64%"
+      }
+    });
+    return;
+  }
+
+  charts.category.data.labels = counts.map((item) => item.label);
+  charts.category.data.datasets[0].data = counts.map((item) => item.count);
+  charts.category.data.datasets[0].backgroundColor = counts.map((item) => item.color);
+  charts.category.update();
+}
+
+function renderDashboard() {
+  const cityRows = getRowsForCity(state.city);
+  renderSummary(cityRows);
+  renderHealthImpact(cityRows);
+  renderTrendChart(cityRows);
+  renderPollutantChart(cityRows);
+  renderCategoryChart(cityRows);
+}
+
+function populateCitySelect(cities) {
+  ui.citySelect.innerHTML = cities.map((city) => `<option value="${city}">${city}</option>`).join("");
+}
+
+function setupRevealObserver() {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+        }
+      });
+    },
+    { threshold: 0.18 }
+  );
+
+  document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
+}
+
+async function loadDashboard() {
+  const response = await fetch("aqi_data.csv");
+  const csvText = await response.text();
+  state.rows = parseCSV(csvText);
+
+  const cities = getCities(state.rows);
+  state.city = cities.includes("Delhi") ? "Delhi" : cities[0];
+
+  populateCitySelect(cities);
+  ui.citySelect.value = state.city;
+  ui.dateRange.textContent = formatRange(state.rows);
+
+  renderCityGrid();
+  renderDashboard();
+}
+
+function wireEvents() {
+  ui.citySelect.addEventListener("change", (event) => {
+    state.city = event.target.value;
+    renderDashboard();
   });
 
-  const hasResults = filteredItems.length > 0;
-  emptyState.hidden = hasResults;
-  resultsGrid.hidden = !hasResults;
-  updateResultCount(filteredItems.length);
-}
-
-function updateResultCount(count) {
-  const label = activeFilter === "All" ? "items" : `${activeFilter.toLowerCase()} items`;
-  resultCount.textContent = count === 1 ? "Showing 1 item" : `Showing ${count} ${label}`;
-}
-
-function selectItem(item) {
-  const style = getCategoryStyle(item.category);
-  selectedItemName = item.name;
-
-  detailContent.dataset.category = item.category;
-  detailContent.style.setProperty("--category-color", style.color);
-  detailContent.style.setProperty("--category-soft", style.soft);
-  detailContent.innerHTML = `
-    <p class="eyebrow">Selected item</p>
-    <h3 id="detail-title">${item.name}</h3>
-    <span class="detail-category">${item.category} Waste</span>
-    <div class="detail-block">
-      <h4>Correct disposal method</h4>
-      <p>${item.method}</p>
-    </div>
-    <div class="detail-block">
-      <h4>Waste reduction tip</h4>
-      <p>${item.tip}</p>
-    </div>
-  `;
-
-  renderResults();
-}
-
-function setFilter(category) {
-  activeFilter = category;
-
-  filterButtons.forEach((button) => {
-    const isActive = button.dataset.filter === category;
-    button.classList.toggle("active", isActive);
-    button.setAttribute("aria-pressed", String(isActive));
+  ui.metricSelect.addEventListener("change", (event) => {
+    state.metric = event.target.value;
+    renderDashboard();
   });
-
-  renderResults();
 }
 
-function resetGuide() {
-  searchInput.value = "";
-  selectedItemName = "";
-  setFilter("All");
-  detailContent.removeAttribute("data-category");
-  detailContent.removeAttribute("style");
-  detailContent.innerHTML = `
-    <p class="eyebrow">Selected item</p>
-    <h3 id="detail-title">Choose an item</h3>
-    <p class="detail-intro">Click any card to view its category, disposal method, and a practical reduction tip.</p>
-    <div class="detail-placeholder">
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-  `;
+async function init() {
+  setupRevealObserver();
+  wireEvents();
+
+  if (typeof Chart === "undefined") {
+    ui.dateRange.textContent = "Chart library failed to load";
+    return;
+  }
+
+  try {
+    await loadDashboard();
+  } catch (error) {
+    ui.dateRange.textContent = "Unable to load local CSV data";
+    ui.currentCategory.textContent = "Start the Python server to load the dashboard files.";
+    console.error(error);
+  }
 }
 
-filterButtons.forEach((button) => {
-  button.addEventListener("click", () => setFilter(button.dataset.filter));
-});
-
-searchInput.addEventListener("input", renderResults);
-resetButton.addEventListener("click", resetGuide);
-
-filterButtons.forEach((button) => {
-  button.setAttribute("aria-pressed", String(button.classList.contains("active")));
-});
-
-renderResults();
+init();
